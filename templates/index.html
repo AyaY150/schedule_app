@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>予定表PDF作成アプリ</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        h1, h2 {
+            margin-bottom: 16px;
+        }
+
+        form {
+            margin-bottom: 18px;
+        }
+
+        .box {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .row {
+            margin-bottom: 14px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        input, select, textarea, button {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        textarea {
+            resize: vertical;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+        }
+
+        .month-button {
+            background: #2d89ef;
+            color: white;
+        }
+
+        .add-button {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .update-button {
+            background: #ff9800;
+            color: white;
+        }
+
+        .cancel-button {
+            background: #6c757d;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .edit-button {
+            background: #7952b3;
+            color: white;
+            padding: 8px 12px;
+            width: auto;
+            margin-right: 5px;
+        }
+
+        .export-button {
+            background: #28a745;
+            color: white;
+        }
+
+        .clear-button {
+            background: #dc3545;
+            color: white;
+            margin-top: 10px;
+        }
+
+        .delete-button {
+            background: #6c757d;
+            color: white;
+            padding: 8px 12px;
+            width: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            background: #f2f2f2;
+        }
+
+        .inline-form {
+            display: inline;
+        }
+
+        .current-month {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d89ef;
+            margin-bottom: 10px;
+        }
+
+        .edit-info {
+            background: #fff3cd;
+            border: 1px solid #ffe69c;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h1>予定表PDF作成アプリ</h1>
+
+    <div class="box">
+        <h2>対象の年月を設定</h2>
+        <div class="current-month">現在の対象: {{ selected_year }}年 {{ selected_month }}月</div>
+
+        <form method="POST" action="/set_month">
+            <div class="row">
+                <label for="year">年</label>
+                <input type="text" id="year" name="year" value="{{ selected_year }}" required>
+            </div>
+
+            <div class="row">
+                <label for="month">月</label>
+                <input type="text" id="month" name="month" value="{{ selected_month }}" required>
+            </div>
+
+            <button type="submit" class="month-button">年月を設定する</button>
+        </form>
+    </div>
+
+    <div class="box">
+        <h2>予定を{% if editing_index is not none %}変更{% else %}追加{% endif %}</h2>
+        <p>この予定は {{ selected_year }}年 {{ selected_month }}月 に登録されます。</p>
+
+        {% if editing_index is not none %}
+        <div class="edit-info">
+            現在、No.{{ editing_index + 1 }} の予定を変更中です。
+        </div>
+        <form method="POST" action="/update/{{ editing_index }}">
+            <div class="row">
+                <label for="day">日付（空でもOK）</label>
+                <input type="text" id="day" name="day" value="{{ editing_schedule.day }}">
+            </div>
+
+            <div class="row">
+                <label for="name">名前（空でもOK）</label>
+                <input type="text" id="name" name="name" value="{{ editing_schedule.name }}">
+            </div>
+
+            <div class="row">
+                <label for="time">時間（空でもOK）</label>
+                <input type="text" id="time" name="time" value="{{ editing_schedule.time }}">
+            </div>
+
+            <div class="row">
+                <label for="content">内容（空でもOK）</label>
+                <textarea id="content" name="content" rows="4">{{ editing_schedule.content }}</textarea>
+            </div>
+
+            <button type="submit" class="update-button">変更を保存する</button>
+        </form>
+
+        <form method="POST" action="/cancel_edit">
+            <button type="submit" class="cancel-button">変更をやめる</button>
+        </form>
+        {% else %}
+        <form method="POST" action="/add">
+            <div class="row">
+                <label for="day">日付（空でもOK）</label>
+                <input type="text" id="day" name="day" placeholder="例: 15">
+            </div>
+
+            <div class="row">
+                <label for="name">名前（空でもOK）</label>
+                <input type="text" id="name" name="name" placeholder="例: 田中">
+            </div>
+
+            <div class="row">
+                <label for="time">時間（空でもOK）</label>
+                <input type="text" id="time" name="time" placeholder="例: 10:00〜11:00">
+            </div>
+
+            <div class="row">
+                <label for="content">内容（空でもOK）</label>
+                <textarea id="content" name="content" rows="4" placeholder="例: 打ち合わせ"></textarea>
+            </div>
+
+            <button type="submit" class="add-button">予定を追加</button>
+        </form>
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h2>現在の予定一覧</h2>
+
+        {% if schedules %}
+        <table>
+            <thead>
+                <tr>
+                    <th>No.</th>
+                    <th>日付</th>
+                    <th>名前</th>
+                    <th>時間</th>
+                    <th>内容</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for schedule in schedules %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        {% if schedule.day != "" %}
+                            {{ schedule.day }}
+                        {% else %}
+                            未入力
+                        {% endif %}
+                    </td>
+                    <td>{{ schedule.name }}</td>
+                    <td>{{ schedule.time }}</td>
+                    <td>{{ schedule.content }}</td>
+                    <td>
+                        <form method="POST" action="/edit/{{ loop.index0 }}" class="inline-form">
+                            <button type="submit" class="edit-button">変更</button>
+                        </form>
+                        <form method="POST" action="/delete/{{ loop.index0 }}" class="inline-form">
+                            <button type="submit" class="delete-button">削除</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <form method="POST" action="/clear">
+            <button type="submit" class="clear-button">予定を全部消す</button>
+        </form>
+        {% else %}
+        <p>まだ予定はありません。</p>
+        {% endif %}
+    </div>
+
+    <div class="box">
+        <h2>PDF出力</h2>
+        <form method="POST" action="/export">
+            <div class="row">
+                <label for="table_type">表の種類</label>
+                <select id="table_type" name="table_type">
+                    <option value="一覧表">一覧表</option>
+                    <option value="カレンダー">カレンダー</option>
+                </select>
+            </div>
+
+            <button type="submit" class="export-button">PDFを出力する</button>
+        </form>
+    </div>
+</body>
+</html>
